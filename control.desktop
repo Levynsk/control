@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Control
+GenericName=Gerenciador de Cheat Tables
+Comment=Gerencie as cheat tables dos seus jogos Steam instalados
+Exec=control
+Icon=control
+Categories=Game;Utility;
+Terminal=false
+StartupWMClass=tk
