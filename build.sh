@@ -33,6 +33,7 @@ cp /usr/lib/python3/dist-packages/PIL/_imagingtk*.so "$PIL_DIR/" 2>/dev/null || 
 
 mkdir -p "$APPDIR/usr/share/control"
 cp "$HERE/control.py" "$APPDIR/usr/share/control/"
+cp -a "$HERE/control_app" "$APPDIR/usr/share/control/"
 cp "$HERE/control.png" "$APPDIR/usr/share/control/"
 if [ -d "$HERE/icons" ]; then
 	cp -a "$HERE/icons" "$APPDIR/usr/share/control/"

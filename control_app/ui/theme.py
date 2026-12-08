@@ -1,0 +1,16 @@
+"""Paleta compartilhada da interface do Control."""
+
+UI_BG = "#0d0d12"
+UI_SIDE = "#15151d"
+UI_CARD = "#1e1e28"
+UI_BORDER = "#2b2b38"
+UI_MUTED = "#9a9aa8"
+ACCENT = "#c77dff"
+ACCENT_DARK = "#8b5fa8"
+PINK = "#ff70a6"
+PINK_DARK = "#d14d84"
+HOVER_DARK = "#5a4478"
+TEXT = "#e8d9ef"
+GOOD = "#38ff6a"
+PAGE_BG = UI_CARD
+FONT = "Inter"

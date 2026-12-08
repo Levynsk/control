@@ -32,22 +32,15 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageTk
 
+from control_app.forum import save_table
+from control_app.games import custom_game, custom_record
+from control_app.ui.catalog import Catalog, choose_game
+
 # ------------------------------------------------------------------ tema (igual CS2 Control)
 
-UI_BG = "#0d0d12"
-UI_SIDE = "#15151d"
-UI_CARD = "#1e1e28"
-UI_BORDER = "#2b2b38"
-UI_MUTED = "#9a9aa8"
-ACCENT = "#c77dff"
-ACCENT_DARK = "#8b5fa8"
-PINK = "#ff70a6"
-PINK_DARK = "#d14d84"
-HOVER_DARK = "#5a4478"
-TEXT = "#e8d9ef"
-GOOD = "#38ff6a"
-PAGE_BG = UI_CARD
-FONT = "Inter"
+from control_app.ui.theme import (ACCENT, ACCENT_DARK, FONT, GOOD, HOVER_DARK,
+                                  PAGE_BG, PINK, PINK_DARK, TEXT, UI_BG,
+                                  UI_BORDER, UI_CARD, UI_MUTED, UI_SIDE)
 
 HOME = os.path.expanduser("~")
 TABLES_ROOT = os.path.join(HOME, "Documentos", "Cheat Tables", "Games")
@@ -113,7 +106,18 @@ def find_steamapps(root, maxdepth=6):
 
 def discover_libraries():
     found = []
-    for base in STEAM_BASES:
+    bases = list(STEAM_BASES)
+    if os.name == 'nt':
+        import winreg
+        for hive, key, value in ((winreg.HKEY_CURRENT_USER, r'Software\Valve\Steam', 'SteamPath'),
+                                 (winreg.HKEY_LOCAL_MACHINE, r'Software\WOW6432Node\Valve\Steam', 'InstallPath')):
+            try:
+                with winreg.OpenKey(hive, key) as handle:
+                    bases.append(winreg.QueryValueEx(handle, value)[0])
+            except OSError:
+                pass
+        bases.append(os.path.join(os.environ.get('ProgramFiles(x86)', r'C:\Program Files (x86)'), 'Steam'))
+    for base in bases:
         if os.path.isdir(os.path.join(base, "steamapps")):
             found.append(os.path.realpath(base))
     for mount in ("/mnt", "/media", "/run/media"):
@@ -172,7 +176,7 @@ class Game:
         return ", ".join(g.get("description", "") for g in self.info.get("genres", [])[:2])
 
 
-def load_games():
+def load_games(store=None):
     games = {}
     for lib in discover_libraries():
         pattern = os.path.join(lib, "steamapps", "appmanifest_*.acf")
@@ -190,6 +194,9 @@ def load_games():
             if not os.path.isdir(os.path.join(lib, "steamapps", "common", installdir)):
                 continue
             games[appid] = Game(appid, name, installdir, lib)
+    if store:
+        for appid, record in store.data.get('custom_games', {}).items():
+            games[appid] = custom_game(Game, appid, record, CONFIG_DIR)
     return sorted(games.values(), key=lambda g: g.name.lower())
 
 
@@ -219,8 +226,9 @@ def all_tables(store, games):
             if not filename.lower().endswith(".ct"):
                 continue
             path = os.path.join(dirpath, filename)
+            directory = Path(dirpath).absolute()
             game = next((g for g in games if g.table_dir and
-                         os.path.commonpath([g.table_dir, dirpath]) == g.table_dir), None)
+                         Path(g.table_dir).absolute() in (directory, *directory.parents)), None)
             label = game.name if game else os.path.relpath(dirpath, root).split(os.sep)[0]
             rows.append((game, label, path))
     return sorted(rows, key=lambda r: (r[1].lower(), r[2].lower()))
@@ -346,6 +354,8 @@ def resolve_table_dir(game, store):
     manual = store.folder(game.appid)
     if manual and os.path.isdir(manual):
         return manual
+    if game.source == "custom":
+        return None
     root = store.root()
     if not os.path.isdir(root):
         return None
@@ -507,7 +517,7 @@ def x11_conn():
 
 
 def strip_decorations(wid):
-    if not wid:
+    if not wid or os.name == 'nt':
         return
     try:
         x11, dpy, _handler = x11_conn()
@@ -675,19 +685,25 @@ def rounded_button(parent, text, command, width=110, height=32, fg=TEXT,
     canvas = tk.Canvas(parent, width=width, height=height,
                        bg=parent.cget("bg") or PAGE_BG,
                        highlightthickness=0, cursor="hand2")
-    state = {"hover": False}
+    state = {"hover": False, "enabled": True}
 
     def draw(_event=None):
         canvas.delete("all")
-        fill = active if state["hover"] else bg
+        fill = active if state["hover"] and state["enabled"] else bg
         canvas.create_polygon(rounded_points(width, height, 9),
                               fill=fill, outline=UI_BORDER)
-        canvas.create_text(width / 2, height / 2, text=text, fill=fg,
+        canvas.create_text(width / 2, height / 2, text=text, fill=fg if state["enabled"] else UI_MUTED,
                            font=(FONT, size, "bold" if bold else "normal"))
 
     canvas.bind("<Enter>", lambda _e: (state.update(hover=True), draw()))
     canvas.bind("<Leave>", lambda _e: (state.update(hover=False), draw()))
-    canvas.bind("<Button-1>", lambda _e: command())
+    canvas.bind("<Button-1>", lambda _e: command() if state["enabled"] else None)
+    def set_enabled(enabled):
+        state["enabled"] = bool(enabled)
+        canvas.configure(cursor="hand2" if enabled else "")
+        draw()
+
+    canvas.set_enabled = set_enabled
     canvas.bind("<Configure>", draw)
     canvas.refresh = draw
     draw()
@@ -777,6 +793,8 @@ def detect_game_exe(game, store):
     saved = store.exe(game.appid)
     if saved and os.path.isfile(saved):
         return saved
+    if game.source == "custom":
+        return None
     root = game.path
     if not os.path.isdir(root):
         return None
@@ -889,7 +907,7 @@ class ControlApp:
     def __init__(self, root):
         self.root = root
         self.store = Store()
-        self.games = load_games()
+        self.games = load_games(self.store)
         for game in self.games:
             game.table_dir = resolve_table_dir(game, self.store)
             game.tables = list_tables(game.table_dir)
@@ -944,7 +962,7 @@ class ControlApp:
         root.bind("<Button-4>", lambda e: self.scroll(-3))
         root.bind("<Button-5>", lambda e: self.scroll(3))
 
-        Fetcher(self.games, self.queue).start()
+        Fetcher([g for g in self.games if g.source == "steam"], self.queue).start()
         root.after(120, self.poll)
         root.after(300, self.refresh_running)
         log("Control iniciado —", len(self.games), "jogos detectados")
@@ -1842,8 +1860,7 @@ class ControlApp:
         game = game or self.detail_game
         folder = game.table_dir if game else self.store.root()
         if folder and os.path.isdir(folder):
-            subprocess.Popen(["xdg-open", folder], stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL)
+            self.open_file(folder)
 
     def choose_folder(self, game=None):
         game = game or self.detail_game
@@ -1861,17 +1878,26 @@ class ControlApp:
         self.status("Pasta associada: " + folder)
 
     def open_file(self, path):
-        subprocess.Popen(["xdg-open", path], stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL)
+        path = os.path.abspath(path)
+        try:
+            if not os.path.exists(path):
+                raise FileNotFoundError(f"O caminho não existe: {path}")
+            if os.name == 'nt':
+                os.startfile(os.path.normpath(path))
+            else:
+                subprocess.Popen(["xdg-open", path], stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL)
+        except OSError as exc:
+            self.status(f"Não foi possível abrir o caminho: {exc}")
 
     def open_ce(self, game, table, proton, env):
         ce = find_ce()
         if not ce:
             self.status("Cheat Engine.exe não encontrado.")
             return
-        cmd = [proton, "run", ce]
+        cmd = [ce] if os.name == 'nt' else [proton, "run", ce]
         if table and os.path.isfile(table):
-            cmd.append(wine_path(table))
+            cmd.append(os.path.abspath(table) if os.name == 'nt' else wine_path(table))
         try:
             spawn_logged(cmd, env)
             self.status("Cheat Engine aberto%s." %
@@ -1885,11 +1911,32 @@ class ControlApp:
             table = game.tables[0] if game.tables else None
         if with_table and not table:
             table = None
+        if not with_table:
+            table = None
+        if os.name == 'nt':
+            try:
+                if game_too:
+                    exe = detect_game_exe(game, self.store)
+                    if not exe:
+                        raise OSError('Defina o executável do jogo nas configurações.')
+                    subprocess.Popen([exe], cwd=os.path.dirname(exe))
+                if with_ce:
+                    self.root.after(self.store.delay() * 1000 if game_too else 0,
+                                    lambda: self.open_ce(game, table, None, None))
+            except OSError as exc:
+                messagebox.showerror('Control', str(exc), parent=self.root)
+            return
         proton = resolve_proton(game.appid, self.store.proton(game.appid))
         if not proton or not os.path.isfile(proton):
             messagebox.showerror("Control", "Proton não encontrado.")
             return
-        if game_too and not os.path.isdir(game.prefix):
+        if game.source == "custom":
+            try:
+                Path(game.prefix).mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                messagebox.showerror('Control', str(exc), parent=self.root)
+                return
+        elif game_too and not os.path.isdir(game.prefix):
             messagebox.showerror(
                 "Control",
                 "O prefixo (compatdata) de %s não existe.\n"
@@ -2045,9 +2092,7 @@ class ControlApp:
         def open_game_folder():
             folder = game.path
             if folder and os.path.isdir(folder):
-                subprocess.Popen(["xdg-open", folder],
-                                 stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL)
+                self.open_file(folder)
 
         rounded_button(row, "Alterar exe", choose_exe,
                        width=120, height=30).pack(side=tk.LEFT, padx=(0, 6))
@@ -2222,7 +2267,7 @@ class ControlApp:
 
 
     def reload(self):
-        self.games = load_games()
+        self.games = load_games(self.store)
         for game in self.games:
             game.table_dir = resolve_table_dir(game, self.store)
             game.tables = list_tables(game.table_dir)
@@ -2235,7 +2280,7 @@ class ControlApp:
         self.build_installed_rows()
         self.show_page("library")
         self.refresh_grid()
-        Fetcher(self.games, self.queue).start()
+        Fetcher([g for g in self.games if g.source == "steam"], self.queue).start()
         self.status("Biblioteca recarregada: %d jogos." % len(self.games))
 
     # ------------------------------------------------------------ Tabelas
@@ -2243,8 +2288,45 @@ class ControlApp:
     def build_tables(self):
         page = tk.Frame(self.content, bg=PAGE_BG)
         self.pages["tables"] = page
+        actions = tk.Frame(page, bg=PAGE_BG)
+        actions.pack(fill=tk.X, padx=14, pady=8)
+        rounded_button(actions, "Pesquisar no FearLess", self.open_catalog,
+                       width=168, fg=ACCENT).pack(side=tk.LEFT)
+        rounded_button(actions, "Cadastrar jogo / definir executável",
+                       lambda: choose_game(self, self.configure_catalog_game, rounded_button),
+                       width=240).pack(side=tk.LEFT, padx=8)
         self.table_rows = tk.Frame(page, bg=PAGE_BG)
         self.table_rows.pack(fill=tk.BOTH, expand=True)
+
+    def open_catalog(self):
+        if not hasattr(self, "catalog"):
+            self.catalog = Catalog(self, self.content, rounded_button)
+            self.pages["catalog"] = self.catalog.win
+        self.show_page("catalog")
+        self.catalog.entry.focus_set()
+
+    def configure_catalog_game(self, game, title, exe):
+        return self.attach_catalog_table(game, title, exe)
+
+    def attach_catalog_table(self, game, title, exe, name=None, data=None):
+        record = None
+        if game is None:
+            appid, record = custom_record(title, exe)
+            game = custom_game(Game, appid, record, CONFIG_DIR)
+        path = None
+        if name is not None:
+            folder = game.table_dir or str(Path(self.store.root()) / ("Jogo-" + game.appid))
+            path = save_table(folder, name, data)
+            self.store.data.setdefault("folders", {})[game.appid] = folder
+            # Download não altera automaticamente a tabela de lançamento.
+        if record is not None:
+            self.store.data.setdefault("custom_games", {})[game.appid] = record
+        elif game.source == "custom":
+            self.store.data["custom_games"][game.appid]["executable"] = exe
+        self.store.set_exe(game.appid, exe)
+        self.reload()
+        self.show_page("tables")
+        return path
 
     # ------------------------------------------------------------ painel de filtro (estilo captura)
 
@@ -2397,9 +2479,7 @@ class ControlApp:
                     self.launch(g, True, True))
                 text, action_bg = "Abrir jogo", ACCENT_DARK
             else:
-                cmd = lambda p=table: subprocess.Popen(
-                    ["xdg-open", os.path.dirname(p)], stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL)
+                cmd = lambda p=table: self.open_file(os.path.dirname(p))
                 text, action_bg = "Ver pasta", UI_BORDER
             rounded_button(inner, text, cmd, width=100, height=30,
                            bg=action_bg, fg="#ffffff" if game else TEXT,
@@ -2452,9 +2532,7 @@ class ControlApp:
         rounded_button(root_btns, "Alterar pasta", choose_root,
                        width=120, height=30).pack(side=tk.LEFT, padx=(0, 6))
         rounded_button(root_btns, "Abrir pasta",
-                       lambda: subprocess.Popen(
-                           ["xdg-open", self.store.root()],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL),
+                       lambda: self.open_file(self.store.root()),
                        width=110, height=30).pack(side=tk.LEFT)
         tk.Label(inner, text="Launch: integrado ao Control (Python + Proton) — "
                  "não depende mais de ce.sh", bg=UI_CARD, fg=UI_MUTED,
