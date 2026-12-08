@@ -1,0 +1,11 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+scripts/.cache/
+
+# Dados gerados da máquina local (biblioteca pessoal e arte extraída)
+web/library-data.js
+web/art/
+
+# Binários
+*.AppImage
