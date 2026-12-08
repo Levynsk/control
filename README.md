@@ -50,3 +50,10 @@ carregada — o CE 7.7 aceita um `.CT` como argumento (conferido em
 
 O script genérico `Scripts/ce.sh` continua disponível no terminal
 (`ce <appid>`, `ce table <appid> <arquivo.CT>`) como alternativa.
+# Catálogo FearLess Revolution
+
+Em **Tabelas → Pesquisar no FearLess**, busque pelo título do jogo, abra um tópico e escolha um anexo `.CT`. Na etapa **Destino**, use **Salvar em Downloads** para guardar o arquivo em `Downloads FearLess` ou **Vincular a um jogo** para escolher um jogo da biblioteca ou cadastrar um novo, com o caminho do executável salvo na configuração. Use **Cadastrar jogo / definir executável** para configurar um jogo sem baixar uma tabela. Nenhum download abre ou executa a tabela automaticamente.
+
+Na primeira consulta o Control baixa e verifica o SHA-256 do **Obscura Stealth v0.2.8**, mantendo o executável no cache local. Há pacote para Windows x64 e Linux x64/ARM64. Em Windows, execute `python control.py` com Tkinter e Pillow instalados; em Linux, a entrada é `python3 control.py`. No Windows, configure `CE_EXE` se o Cheat Engine não for encontrado. A execução de jogos Windows no Linux usa o Proton.
+
+Se o fórum solicitar verificação na busca por título, o catálogo consulta até quatro páginas públicas por vez. Use **Continuar busca** para consultar o próximo trecho. Também é possível abrir a busca no navegador e usar **Importar .CT local** para arquivos baixados manualmente.
