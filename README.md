@@ -57,3 +57,12 @@ Em **Tabelas → Pesquisar no FearLess**, busque pelo título do jogo, abra um t
 Na primeira consulta o Control baixa e verifica o SHA-256 do **Obscura Stealth v0.2.8**, mantendo o executável no cache local. Há pacote para Windows x64 e Linux x64/ARM64. Em Windows, execute `python control.py` com Tkinter e Pillow instalados; em Linux, a entrada é `python3 control.py`. No Windows, configure `CE_EXE` se o Cheat Engine não for encontrado. A execução de jogos Windows no Linux usa o Proton.
 
 Se o fórum solicitar verificação na busca por título, o catálogo consulta até quatro páginas públicas por vez. Use **Continuar busca** para consultar o próximo trecho. Também é possível abrir a busca no navegador e usar **Importar .CT local** para arquivos baixados manualmente.
+
+## Launcher unificado (alpha)
+
+O novo launcher em Tauri (biblioteca unificada, contas Steam/Epic/GOG, conquistas
+e temas) está em [`launcher-unificado/`](launcher-unificado/).
+O roadmap e o plano técnico ficam no [README do launcher](launcher-unificado/README.md)
+e em [`docs/PLANO-INTEGRACAO.md`](launcher-unificado/docs/PLANO-INTEGRACAO.md).
+Builds de teste são publicados em [Releases](https://github.com/Levynsk/control/releases)
+como versões alpha.

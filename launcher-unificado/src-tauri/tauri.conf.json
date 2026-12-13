@@ -29,6 +29,7 @@
     "active": true,
     "targets": ["appimage"],
     "icon": ["icons/icon.png"],
+    "externalBin": ["binaries/legendary", "binaries/gogdl"],
     "category": "Utility",
     "shortDescription": "Control - launcher unificado",
     "longDescription": "Launcher unificado com layout Mythos, temas do HAM e identidade visual do Control."

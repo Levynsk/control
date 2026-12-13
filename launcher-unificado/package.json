@@ -2,6 +2,7 @@
   "name": "control-launcher-appimage",
   "version": "0.1.0",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "tauri": "tauri",
     "build": "tauri build --bundles appimage"

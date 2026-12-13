@@ -205,6 +205,36 @@
   .ach-body strong{display:block;font-size:13px}
   .ach-body small{color:var(--muted-2);font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ach-state{font-size:11px;color:var(--pink)}
+  .ach-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 18px}
+  .ach-toolbar .chips{margin:0;display:flex;gap:5px;flex-wrap:wrap}
+  .ach-search{min-width:180px;flex:1;max-width:280px;height:32px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:0 10px;color:var(--text);outline:0}
+  .ach-search:focus{border-color:var(--purple)}
+  .ach-toolbar select{max-width:200px;height:32px;font-size:11px}
+  .date-filter{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+  .date-filter input{height:32px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:0 8px;color:var(--text);outline:0;color-scheme:dark}
+  html[data-theme="light"] .date-filter input{color-scheme:light}
+  .ach-warn{border:1px solid color-mix(in srgb,var(--pink) 40%,var(--border));background:color-mix(in srgb,var(--pink) 9%,transparent);border-radius:var(--r-md);padding:10px 12px;font-size:12px;margin:0 0 12px;line-height:1.5}
+  .ach-list.full{grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}
+  .ach-card{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px;transition:border-color .2s,opacity .2s}
+  .ach-card:hover{border-color:var(--purple-dark)}
+  .ach-card.locked{opacity:.6}
+  .ach-ic{width:46px;height:46px;flex:0 0 46px;border-radius:10px;display:grid;place-items:center;overflow:hidden;font-size:19px;
+    background:color-mix(in srgb,var(--tc) 16%,transparent);color:var(--tc);border:1px solid color-mix(in srgb,var(--tc) 26%,transparent)}
+  .ach-ic img{width:100%;height:100%;object-fit:cover}
+  .ach-card.locked .ach-ic img{filter:grayscale(1) brightness(.55)}
+  .ach-card.secret .ach-title strong,.ach-card.secret .ach-main small{filter:blur(5px);user-select:none}
+  .ach-card.secret .ach-ic img{filter:grayscale(1) brightness(.4) blur(2px)}
+  .ach-main{min-width:0;flex:1}
+  .ach-title{display:flex;align-items:center;gap:8px;min-width:0}
+  .ach-title strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ach-rarity{font-size:10px;color:var(--purple);border:1px solid color-mix(in srgb,var(--purple) 35%,transparent);background:color-mix(in srgb,var(--purple) 12%,transparent);border-radius:10px;padding:1px 6px;flex:0 0 auto}
+  .ach-main small{display:block;color:var(--muted-2);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 4px}
+  .ach-meta{font-size:10px;color:var(--muted)}
+  .ach-edit{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:0 0 auto}
+  .ach-edit input{height:30px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:0 8px;color:var(--text);outline:0;color-scheme:dark;font-size:11px}
+  html[data-theme="light"] .ach-edit input{color-scheme:light}
+  .ach-edit input:focus{border-color:var(--purple)}
+  .warn-box{border:1px solid color-mix(in srgb,var(--pink) 40%,var(--border));background:color-mix(in srgb,var(--pink) 9%,transparent);border-radius:var(--r-md);padding:12px;font-size:12px;line-height:1.6;margin:14px 0}
 
   /* tools view */
   .tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -358,7 +388,7 @@
     <label class="pop-row"><input type="radio" name="sort" value="progress" /> Progresso</label>
     <div class="pop-sep"></div>
     <div class="pop-title">MOSTRAR</div>
-    <label class="pop-row"><input type="checkbox" id="fInstalled" checked /> Instalados</label>
+    <label class="pop-row"><input type="checkbox" id="fInstalled" /> Instalados</label>
     <label class="pop-row"><input type="checkbox" id="fAch" /> Só com conquistas</label>
     <label class="pop-row"><input type="checkbox" id="fFav" /> Favoritos</label>
     <div class="pop-sep"></div>
@@ -413,6 +443,12 @@
   <div class="modal" style="height:auto;max-height:84vh" role="dialog" aria-modal="true" aria-label="Conectar conta">
     <div class="modal-head"><h3 id="connectTitle">Conectar conta</h3><button class="icon-btn" data-action="closeConnect" aria-label="Fechar">×</button></div>
     <div class="modal-body" id="connectBody"></div>
+  </div>
+</div>
+<div class="overlay" id="achOverlay">
+  <div class="modal" style="height:auto;max-height:84vh" role="dialog" aria-modal="true" aria-label="Editar conquista">
+    <div class="modal-head"><h3 id="achModalTitle">Editar conquista</h3><button class="icon-btn" data-action="closeAchModal" aria-label="Fechar">×</button></div>
+    <div class="modal-body" id="achModalBody"></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -882,7 +918,7 @@ const themeOptions = () => themes.map(([k,l])=>`<option value="${k}" ${state.the
 const savedPrefs = (()=>{ try{ return JSON.parse(localStorage.getItem('control-prefs')||'{}'); }catch(_){ return {}; } })();
 const state = {
   selected: games[0].id, view:'biblioteca', layout:'detail', filter:'todas',
-  query:'', sort:'name', onlyInstalled:true, onlyAch:false, onlyFav:false,
+  query:'', sort:'name', onlyInstalled:false, onlyAch:false, onlyFav:false, sidecarVersions:null,
   tab:'geral', modalTab:'geral', fearlessOpen:false, descOpen:false, toastTimer:null,
   theme: localStorage.getItem('control-theme') || 'control', selectedCt:0,
   fearlessQuery:'', customArt:{icon:'', cover:'', banner:''},
@@ -891,12 +927,16 @@ const state = {
   windowed: savedPrefs.windowed ?? true, noEac: savedPrefs.noEac ?? false,
   proton: savedPrefs.proton || 'Proton Experimental', overrides: savedPrefs.overrides || {},
   connections: savedPrefs.connections || {}, imports: savedPrefs.imports || {}, accounts: savedPrefs.accounts || {},
+  allowAchEdit: savedPrefs.allowAchEdit ?? false,
+  achStatus:'todas', achSort:'rarity', achPlatform:'todas', achQuery:'', achDateFrom:'', achDateTo:'',
+  liveAchievements:{}, achErrors:{}, achPending:null,
 };
 function savePrefs(){
   localStorage.setItem('control-prefs', JSON.stringify({
     accent:state.accent, contrast:state.contrast, listWidth:state.listWidth,
     ceDelay:state.ceDelay, windowed:state.windowed, noEac:state.noEac, proton:state.proton,
     overrides:state.overrides, connections:state.connections, imports:state.imports, accounts:state.accounts,
+    allowAchEdit:state.allowAchEdit,
   }));
 }
 const PLATFORMS = [
@@ -907,6 +947,129 @@ const PLATFORMS = [
   {key:'gog', name:'GOG', icon:'platforms/gog.png', avatar:'', local:'', hint:'Nenhuma conta encontrada neste PC'},
 ];
 const platformInfo = key => PLATFORMS.find(p => p.key === key);
+
+const hasTauri = () => !!(window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke);
+const tauriInvoke = (cmd, args) => hasTauri()
+  ? window.__TAURI_INTERNALS__.invoke(cmd, args)
+  : Promise.reject(new Error('recurso disponível apenas no AppImage'));
+
+// Keyring universal do Control: qualquer área pode guardar/ler segredos por namespace.
+// No navegador (sem Tauri) cai para localStorage apenas para facilitar o desenvolvimento.
+window.controlSecrets = {
+  async set(namespace, key, value){
+    if(hasTauri()) return tauriInvoke('secret_set', {namespace, key, value});
+    localStorage.setItem(`secret:${namespace}:${key}`, value);
+  },
+  async get(namespace, key){
+    if(hasTauri()) return tauriInvoke('secret_get', {namespace, key});
+    return localStorage.getItem(`secret:${namespace}:${key}`);
+  },
+  async delete(namespace, key){
+    if(hasTauri()) return tauriInvoke('secret_delete', {namespace, key});
+    localStorage.removeItem(`secret:${namespace}:${key}`);
+  },
+};
+
+function mergeGames(list){
+  (list || []).forEach(g => {
+    let i = games.findIndex(x => x.id === g.id);
+    if(i < 0) i = games.findIndex(x => x.source === g.source && norm(x.name) === norm(g.name));
+    if(i >= 0){
+      const cur = games[i];
+      const merged = {...cur, ...g};
+      // uma importação de conta não pode "desinstalar" o que existe no disco
+      if(cur.installed && !g.installed){
+        merged.installed = true;
+        merged.installPath = cur.installPath;
+        merged.executable = cur.executable;
+        merged.size = cur.size;
+      }
+      ['cover','header','hero','icon','desc','dev','pub','year','genres','features','c1','c2'].forEach(k=>{
+        const empty = g[k] === undefined || g[k] === '' || (Array.isArray(g[k]) && !g[k].length);
+        if(empty && cur[k] !== undefined) merged[k] = cur[k];
+      });
+      games[i] = merged;
+    } else {
+      games.push(g);
+    }
+  });
+}
+function applyLocalScan(local){
+  if(!local || !local.length) return;
+  const sources = new Set(local.map(g => g.source));
+  // remove entradas "instaladas" que não existem mais no disco
+  for(let i = games.length - 1; i >= 0; i--){
+    const g = games[i];
+    if(!g.installed || !sources.has(g.source)) continue;
+    const stillThere = local.some(l => l.id === g.id || (l.source === g.source && norm(l.name) === norm(g.name)));
+    if(!stillThere) games.splice(i, 1);
+  }
+  mergeGames(local);
+}
+function removeImported(provider){
+  for(let i = games.length - 1; i >= 0; i--){
+    if(games[i].source === provider && !games[i].installed) games.splice(i, 1);
+  }
+}
+
+// ---------- conquistas ----------
+function normalizeAch(a, g, i=0){
+  return {
+    id: String(a.id ?? i),
+    gameId: a.gameId || a.game || g.id,
+    provider: a.provider || g.source || 'local',
+    platform: a.platform || g.platform || 'PC',
+    name: a.name || 'Conquista',
+    desc: a.description ?? a.desc ?? '',
+    hidden: !!a.hidden,
+    unlocked: !!a.unlocked,
+    unlockTime: Number(a.unlockTime ?? a.ts ?? 0),
+    trophyType: a.trophyType || a.type || 'B',
+    rarity: (a.rarity === null || a.rarity === undefined) ? null : Number(a.rarity),
+    icon: a.icon || '',
+  };
+}
+function achievementsFor(g){
+  const live = state.liveAchievements[g.id];
+  if(live) return live.map((a,i)=>normalizeAch(a,g,i));
+  return achievements
+    .filter(a => (a.gameId || a.game) === g.id)
+    .map((a,i)=>normalizeAch(a,g,i));
+}
+async function reloadAchievements(g){
+  if(!hasTauri() || !g) return;
+  const provider = g.source === 'shadps4' ? 'shadps4' : g.source === 'steam' ? 'steam' : null;
+  if(!provider) return;
+  try{
+    const list = await tauriInvoke('get_achievements', {gameId:g.id, provider, trophySet:g.trophySet || null});
+    state.liveAchievements[g.id] = list;
+    delete state.achErrors[g.id];
+    render();
+  }catch(e){
+    state.achErrors[g.id] = String(e);
+    render();
+  }
+}
+function filteredAchievements(g){
+  const all = achievementsFor(g);
+  let list = all.slice();
+  if(state.achStatus === 'unlocked') list = list.filter(a => a.unlocked);
+  else if(state.achStatus === 'locked') list = list.filter(a => !a.unlocked);
+  else if(state.achStatus === 'hidden') list = list.filter(a => a.hidden);
+  if(state.achPlatform !== 'todas') list = list.filter(a => a.provider === state.achPlatform);
+  const q = norm(state.achQuery);
+  if(q) list = list.filter(a => norm(a.name).includes(q) || norm(a.desc).includes(q));
+  if(state.achDateFrom || state.achDateTo){
+    const from = state.achDateFrom ? new Date(state.achDateFrom + 'T00:00:00').getTime() : -Infinity;
+    const to = state.achDateTo ? new Date(state.achDateTo + 'T23:59:59').getTime() : Infinity;
+    list = list.filter(a => a.unlocked && a.unlockTime && a.unlockTime*1000 >= from && a.unlockTime*1000 <= to);
+  }
+  const rarity = a => a.rarity == null ? 101 : a.rarity;
+  if(state.achSort === 'name') list.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+  else if(state.achSort === 'date') list.sort((a,b)=>(b.unlockTime||0)-(a.unlockTime||0) || a.name.localeCompare(b.name,'pt-BR'));
+  else list.sort((a,b)=>rarity(a)-rarity(b) || a.name.localeCompare(b.name,'pt-BR'));
+  return {all, list};
+}
 const hex2rgb = h => (h.replace('#','').match(/../g)||[]).map(x=>parseInt(x,16));
 const rgb2hex = a => '#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
 const mixHex = (a,b,t) => { const A=hex2rgb(a),B=hex2rgb(b); return rgb2hex(A.map((v,i)=>v+(B[i]-v)*t)); };
@@ -1043,21 +1206,63 @@ function attachedHtml(g){
 
 function renderAchievements(){
   const g = currentGame();
-  const list = achievements.filter(a=>a.game===g.id);
-  const icons = {P:'★',G:'◈',S:'✧',B:'✦'};
-  const colorOf = t => t==='P'?'#e5e4e2':t==='G'?'#f5c542':t==='S'?'#c9ced6':'#cd7f32';
-  const body = list.length
-    ? `<div class="ach-list">${list.map(a=>{
-        const color = colorOf(a.type);
-        const secret = a.hidden && !a.unlocked;
-        const date = a.unlocked && a.ts ? new Date(a.ts*1000).toLocaleDateString('pt-BR') : '';
-        return `<div class="ach ${a.unlocked?'':'locked'}"><div class="ach-icon" style="background:${color}33;color:${color}">${icons[a.type]||'✦'}</div>
-          <div class="ach-body"><strong>${esc(a.name)}</strong><small>${secret?'Conquista oculta':esc(a.desc)}</small></div>
-          <div class="ach-state">${a.unlocked?'✓ '+(date||'Desbloqueado'):'Bloqueado'}</div></div>`;}).join('')}</div>`
-    : `<div class="empty">Sem conquistas disponíveis para ${esc(g.name)}.<br><small>Conecte a fonte de conquistas (Steam, RetroAchievements ou shadPS4) quando a integração real estiver ativa.</small></div>`;
-  return `<div class="view-head"><div><h2>Conquistas</h2><p>${esc(g.name)} · ${g.current} de ${g.total} desbloqueadas</p></div>
-    <div class="stat-card"><div class="stat-num">${pct(g)}%</div><div class="stat-lbl">PROGRESSO</div><div class="stat-bar"><i style="width:${pct(g)}%"></i></div></div></div>
-    ${body}`;
+  const {all, list} = filteredAchievements(g);
+  const unlocked = all.length ? all.filter(a=>a.unlocked).length : (g.current || 0);
+  const total = all.length || g.total || 0;
+  const progress = total ? Math.round(100*unlocked/total) : 0;
+  const providers = [...new Set(all.map(a=>a.provider))];
+  const providerLabel = p => p==='shadps4'?'PS4':p==='steam'?'Steam':p==='retro'?'RetroAchievements':p==='xbox'?'Xbox':p==='hydra'?'Hydra':p==='local'?'Local':p;
+  const typeColor = t => t==='P'?'#e5e4e2':t==='G'?'#f5c542':t==='S'?'#c9ced6':'#cd7f32';
+  const glyph = t => ({P:'★',G:'◈',S:'✧',B:'✦'}[t] || '✦');
+  const dateStr = ts => ts ? new Date(ts*1000).toLocaleDateString('pt-BR') : '';
+  const dateInput = ts => (ts ? new Date(ts*1000) : new Date()).toISOString().slice(0,16);
+  const secretCount = all.filter(a=>a.hidden && !a.unlocked).length;
+
+  const cards = list.map(a=>{
+    const secret = a.hidden && !a.unlocked;
+    const color = typeColor(a.trophyType);
+    const icon = a.icon
+      ? `<img src="${a.icon}" alt="" loading="lazy" />`
+      : `<span>${glyph(a.trophyType)}</span>`;
+    return `<div class="ach-card ${a.unlocked?'unlocked':'locked'} ${secret?'secret':''}">
+      <div class="ach-ic" style="--tc:${color}">${icon}</div>
+      <div class="ach-main">
+        <div class="ach-title"><strong>${secret?'Conquista oculta':esc(a.name)}</strong>
+          ${a.rarity != null ? `<span class="ach-rarity">${a.rarity.toFixed(1)}%</span>` : ''}</div>
+        <small>${secret?'Desbloqueie para revelar':esc(a.desc)}</small>
+        <div class="ach-meta">${esc(providerLabel(a.provider))} · ${a.unlocked ? `✓ ${dateStr(a.unlockTime) || 'Desbloqueada'}` : 'Bloqueada'}</div>
+      </div>
+      ${state.allowAchEdit ? `<div class="ach-edit">
+        <input type="datetime-local" value="${dateInput(a.unlockTime)}" data-ach-date="${esc(a.id)}" aria-label="Data da conquista" />
+        <button class="tiny ${a.unlocked?'':'pick'}" data-action="toggleAch" data-id="${esc(a.id)}" data-unlocked="${a.unlocked?'0':'1'}">${a.unlocked?'Bloquear':'Desbloquear'}</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  const error = state.achErrors[g.id];
+  const emptyBlock = `<div class="empty">${error ? esc(error) : `Sem conquistas disponíveis para ${esc(g.name)}.`}
+    ${total ? `<br><small>Contador local: ${unlocked} de ${total}.</small>` : ''}</div>`;
+  return `<div class="view-head"><div><h2>Conquistas</h2><p>${esc(g.name)} · ${unlocked} de ${total}${providers.length?` · ${providers.map(providerLabel).join(', ')}`:''}${secretCount?` · ${secretCount} ocultas`:''}</p></div>
+    <div class="stat-card"><div class="stat-num">${progress}%</div><div class="stat-lbl">PROGRESSO</div><div class="stat-bar"><i style="width:${progress}%"></i></div></div></div>
+    ${all.length ? `${state.allowAchEdit ? `<div class="ach-warn">Modo de edição ativo: desbloquear/bloquear conquistas pode causar perda de dados ou banimentos. Não nos responsabilizamos por isso.</div>` : ''}
+    <div class="ach-toolbar">
+      <input id="achSearch" class="ach-search" placeholder="Pesquisar conquista" value="${esc(state.achQuery)}" autocomplete="off" />
+      <div class="chips">${[['todas','Todas'],['unlocked','Desbloqueadas'],['locked','Bloqueadas'],['hidden','Ocultas']]
+        .map(([k,l])=>`<button class="chip-filter ${state.achStatus===k?'active':''}" data-action="achStatus" data-value="${k}">${l}</button>`).join('')}</div>
+      <select id="achSort" aria-label="Ordenar conquistas">
+        <option value="rarity" ${state.achSort==='rarity'?'selected':''}>% de jogadores (padrão)</option>
+        <option value="name" ${state.achSort==='name'?'selected':''}>Nome (A–Z)</option>
+        <option value="date" ${state.achSort==='date'?'selected':''}>Data de liberação</option>
+      </select>
+      ${providers.length>1 ? `<select id="achPlatform" aria-label="Filtrar por plataforma">
+        <option value="todas">Todas as plataformas</option>
+        ${providers.map(p=>`<option value="${p}" ${state.achPlatform===p?'selected':''}>${providerLabel(p)}</option>`).join('')}
+      </select>` : ''}
+      <label class="date-filter">De <input type="date" id="achDateFrom" value="${state.achDateFrom}" /></label>
+      <label class="date-filter">Até <input type="date" id="achDateTo" value="${state.achDateTo}" /></label>
+    </div>
+    ${list.length ? `<div class="ach-list full">${cards}</div>` : `<div class="empty">Nenhuma conquista encontrada com esses filtros.</div>`}`
+    : emptyBlock}`;
 }
 
 function renderTools(){
@@ -1123,8 +1328,12 @@ function renderSettings(){
           <div><strong style="font-size:12px">${esc(p.name)}</strong><small>${on?'Conectado · '+esc(state.accounts[p.key]||'conta local'):'Desconectado'}</small></div>
           <button class="tiny ${on?'':'pick'}" style="margin-left:auto" data-action="connect" data-platform="${p.key}">${on?'Desconectar':'Conectar'}</button></div>
           ${on ? `<div class="account-opt"><span>Importar jogos da conta</span>
-            <button class="switch ${imp?'on':''}" data-action="toggleImport" data-platform="${p.key}" aria-pressed="${imp}" aria-label="Importar jogos de ${esc(p.name)}"></button></div>` : ''}`;
+            <span style="display:flex;align-items:center;gap:8px">
+              ${['epic','gog','steam'].includes(p.key) ? `<button class="tiny" data-action="syncAccount" data-platform="${p.key}">Sincronizar</button>` : ''}
+              <button class="switch ${imp?'on':''}" data-action="toggleImport" data-platform="${p.key}" aria-pressed="${imp}" aria-label="Importar jogos de ${esc(p.name)}"></button>
+            </span></div>` : ''}`;
       }).join('')}
+      ${state.sidecarVersions ? `<p class="demo-note">Sidecars: ${esc(state.sidecarVersions.legendary || '?')} · gogdl ${esc(state.sidecarVersions.gogdl || state.sidecarVersions.error || '?')}</p>` : ''}
     </div>
     <div class="panel"><h3>Launcher</h3><p class="hint">Proton, prefixo e opções de inicialização.</p>
       <div class="setting-row"><span>Executável Proton</span><select id="protonSelect">${protonOptions}</select></div>
@@ -1140,12 +1349,20 @@ function renderSettings(){
       <div class="setting-row"><span>Idioma</span><select id="languageSelect"><option>Português (BR)</option><option>English (US)</option></select></div>
       <button class="btn btn-ghost" data-action="resetTheme" style="margin-top:10px">Restaurar cores do tema</button>
     </div>
+    <div class="panel"><h3>Conquistas</h3><p class="hint">Gerenciamento de conquistas no launcher.</p>
+      <div class="setting-row"><span>Permitir edição de conquistas</span>
+        <button class="switch ${state.allowAchEdit?'on':''}" data-action="toggleAchEdit" aria-pressed="${state.allowAchEdit}"></button></div>
+      <p class="demo-note">Desativado por padrão. Quando ativo, permite desbloquear/bloquear conquistas e alterar datas; use por sua conta e risco.</p>
+    </div>
   </div>`;
 }
 
 function render(){
   $('#app').dataset.view = state.view;
-  const connectedAvatar = state.connections.steam ? 'platforms/steam.png' : state.connections.retro ? 'control.png' : '';
+  const connectedAvatar = state.connections.steam ? 'platforms/steam.png'
+    : state.connections.retro ? 'control.png'
+    : state.connections.epic ? 'platforms/epic.png'
+    : state.connections.gog ? 'platforms/gog.png' : '';
   $('#topAvatar').innerHTML = connectedAvatar
     ? `<img class="avatar" src="${connectedAvatar}" alt="Conta conectada" title="Conta conectada" />`
     : `<div class="avatar" title="Nenhuma conta conectada">C</div>`;
@@ -1167,6 +1384,17 @@ function render(){
   syncDescToggle();
 }
 
+function renderKeepFocus(selector){
+  const el = $(selector);
+  const pos = el && typeof el.selectionStart === 'number' ? el.selectionStart : null;
+  render();
+  const next = $(selector);
+  if(next){
+    next.focus();
+    if(pos != null && next.setSelectionRange){ try{ next.setSelectionRange(pos, pos); }catch(_){} }
+  }
+}
+
 function syncDescToggle(){
   const p = $('.desc p'), btn = $('.desc .link-btn');
   if(!p || !btn) return;
@@ -1180,33 +1408,78 @@ function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(state.toastTimer); state.toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
 }
-function openConnect(key){
+async function openConnect(key){
   const p = platformInfo(key); if(!p) return;
+  if(key === 'steam' && hasTauri()){
+    try{
+      const acc = await tauriInvoke('steam_local_account');
+      if(acc && acc.persona){ p.local = acc.persona; p.hint = 'Conta encontrada neste PC: ' + acc.persona; }
+    }catch(_){}
+  }
   $('#connectTitle').textContent = 'Conectar ' + p.name;
   const face = p.avatar ? `<img class="avatar-img" src="${p.avatar}" alt="" />`
     : p.icon ? `<img class="plat-ic square" src="${p.icon}" alt="" />`
     : `<div class="dot" style="background:color-mix(in srgb,var(--purple) 16%,transparent);color:var(--purple)">${esc(p.name[0])}</div>`;
-  const localBlock = p.local
-    ? `<div class="account" style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:14px">${face}
-        <div><strong style="font-size:12px">${esc(p.local)}</strong><small>${esc(p.hint)}</small></div>
-        <button class="tiny pick" style="margin-left:auto" data-action="doConnect" data-platform="${key}" data-account="${esc(p.local)}">Usar esta conta</button></div>`
-    : `<p class="hint">${esc(p.hint)}</p>`;
-  const manual = (key === 'epic' || key === 'gog')
-    ? `<div class="field"><label>Caminho da instalação</label><div class="input-row">
-        <input id="connPath" readonly placeholder="Nenhuma pasta selecionada" />
-        <button class="tiny pick" data-action="pickAccountPath" data-platform="${key}">Procurar…</button></div></div>`
-    : `<div class="field"><label>${key === 'shadps4' ? 'E-mail / usuário shadnet' : 'Usuário'}</label>
-        <input id="connUser" placeholder="${key === 'steam' ? 'SteamID ou nome de usuário' : key === 'retro' ? 'Usuário do RetroAchievements' : 'seu usuário'}" /></div>
-      <div class="field"><label>${key === 'retro' ? 'Chave da API' : key === 'shadps4' ? 'Senha' : 'Chave da API / token'}</label>
-        <input id="connKey" type="password" placeholder="opcional nesta build" /></div>`;
-  $('#connectBody').innerHTML = `${localBlock}
-    <div style="display:flex;align-items:center;gap:10px;margin:16px 0"><span style="height:1px;flex:1;background:var(--border)"></span>
+  const storeLogin = key === 'epic' || key === 'gog';
+  const storeName = key === 'gog' ? 'GOG' : 'Epic';
+  const localBlock = storeLogin
+    ? `<p class="hint">Entre na sua conta ${storeName} na janela do app. Se preferir o navegador, a página final pode ficar em branco (GOG) ou mostrar um JSON (Epic): copie a URL de retorno ou o authorizationCode e cole abaixo.</p>
+       <button class="btn btn-primary" data-action="${key === 'gog' ? 'gogWebLogin' : 'epicWebLogin'}">Entrar com ${storeName} no app</button>
+       <div style="text-align:center;font-size:11px;color:var(--muted-2);margin:10px 0">ou</div>
+       <button class="btn btn-ghost" data-action="startLogin" data-platform="${key}">Abrir login no navegador</button>
+       <div class="field" style="margin-top:16px"><label>Código de autorização</label>
+         <input id="connCode" placeholder="cole o código ou a URL de retorno" autocomplete="off" spellcheck="false" /></div>`
+    : p.local
+      ? `<div class="account" style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:14px">${face}
+          <div><strong style="font-size:12px">${esc(p.local)}</strong><small>${esc(p.hint)}</small></div>
+          <button class="tiny pick" style="margin-left:auto" data-action="doConnect" data-platform="${key}" data-account="${esc(p.local)}">Usar esta conta</button></div>`
+      : `<p class="hint">${esc(p.hint)}</p>`;
+  const manual = storeLogin ? '' : `<div style="display:flex;align-items:center;gap:10px;margin:16px 0"><span style="height:1px;flex:1;background:var(--border)"></span>
       <span style="font-size:11px;color:var(--muted-2)">ou conecte manualmente</span><span style="height:1px;flex:1;background:var(--border)"></span></div>
-    ${manual}
-    <p class="hint" style="margin-top:12px">Nesta build a conexão é local/simulada; a autenticação real (OAuth/tokens) entra na fase de integração.</p>
+    <div class="field"><label>${key === 'shadps4' ? 'E-mail / usuário shadnet' : 'Usuário'}</label>
+      <input id="connUser" placeholder="${key === 'steam' ? 'SteamID ou nome de usuário' : key === 'retro' ? 'Usuário do RetroAchievements' : 'seu usuário'}" /></div>
+    <div class="field"><label>${key === 'retro' ? 'Chave da API' : key === 'shadps4' ? 'Senha' : 'Chave da API / token'}</label>
+      <input id="connKey" type="password" placeholder="${key === 'steam' ? 'API key da Steam' : key === 'retro' ? 'Chave da API do RetroAchievements' : 'opcional nesta build'}" /></div>`;
+  $('#connectBody').innerHTML = `${localBlock}${manual}
+    <p class="hint" style="margin-top:12px">${storeLogin
+      ? 'A autenticação usa os serviços oficiais da loja através dos sidecars Legendary/gogdl; os tokens ficam no keyring do sistema.'
+      : key === 'steam'
+        ? 'Sem API key, importamos apenas os jogos instalados. Com API key + SteamID, todos os jogos da sua conta Steam.'
+        : 'Nesta build a conexão é local/simulada; a autenticação real (OAuth/tokens) entra na fase de integração.'}</p>
     <div class="modal-foot"><button class="btn btn-ghost" data-action="closeConnect">Cancelar</button>
-      <button class="btn btn-primary" data-action="connectManual" data-platform="${key}">Conectar</button></div>`;
+      <button class="btn btn-primary" data-action="${storeLogin ? 'finishLogin' : 'connectManual'}" data-platform="${key}">${storeLogin ? 'Concluir conexão' : 'Conectar'}</button></div>`;
   $('#connectOverlay').classList.add('open');
+}
+
+function applyLocalAchChange(id, unlocked, ts){
+  const g = currentGame();
+  const normalized = achievementsFor(g);
+  const index = normalized.findIndex(x => String(x.id) === String(id));
+  if(index < 0) return;
+  if(state.liveAchievements[g.id]){
+    const item = state.liveAchievements[g.id][index];
+    if(item){ item.unlocked = unlocked; item.unlockTime = ts || 0; }
+  } else {
+    const item = achievements.filter(a => (a.gameId || a.game) === g.id)[index];
+    if(item){ item.unlocked = unlocked; item.ts = ts || 0; }
+  }
+}
+function openAchModal(a, unlocked, ts){
+  state.achPending = {id:a.id, unlocked, timestamp:ts};
+  const g = currentGame();
+  const providers = [...new Set(achievementsFor(g).map(x => x.provider))];
+  if(g.source === 'shadps4' && !providers.includes('shadps4')) providers.push('shadps4');
+  const label = p => p==='shadps4' ? 'shadPS4 (PS4)' : p==='steam' ? 'Steam (usa scheduler)' : p==='retro' ? 'RetroAchievements' : p;
+  const dateVal = ts ? new Date(ts*1000).toISOString().slice(0,16) : new Date().toISOString().slice(0,16);
+  $('#achModalTitle').textContent = (unlocked ? 'Desbloquear' : 'Bloquear') + ' “' + a.name + '”';
+  $('#achModalBody').innerHTML = `
+    <p class="hint">Escolha a plataforma de destino e confirme a alteração.</p>
+    <div class="field"><label>Plataforma</label><select id="achTarget">${providers.map(p=>`<option value="${p}" ${p==='shadps4'?'':'disabled'}>${label(p)}</option>`).join('')}</select></div>
+    <div class="field"><label>Data e hora</label><input type="datetime-local" id="achTargetDate" value="${dateVal}" ${unlocked?'':'disabled'} /></div>
+    <div class="warn-box">⚠️ <b>Aviso:</b> não nos responsabilizamos por perda de dados ou banimentos. Em algumas plataformas não é possível alterar a data em que a conquista foi liberada (a Steam, por exemplo, só desbloqueia no horário escolhido através do scheduler).</div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-action="closeAchModal">Cancelar</button>
+      <button class="btn btn-primary" data-action="confirmAch" data-unlocked="${unlocked?1:0}">Confirmar</button></div>`;
+  $('#achOverlay').classList.add('open');
 }
 
 function openModal(tab){
@@ -1258,19 +1531,24 @@ function openModal(tab){
 document.addEventListener('click', e => {
   if(e.target.id === 'overlay'){ $('#overlay').classList.remove('open'); return; }
   if(e.target.id === 'connectOverlay'){ $('#connectOverlay').classList.remove('open'); return; }
+  if(e.target.id === 'achOverlay'){ $('#achOverlay').classList.remove('open'); return; }
   const el = e.target.closest('[data-action],[data-view]');
   if(!el) { if($('#filterPopover').classList.contains('open')) $('#filterPopover').classList.remove('open'); return; }
-  if(el.dataset.view){ state.view = el.dataset.view; $('#filterPopover').classList.remove('open'); render(); return; }
+  if(el.dataset.view){
+    state.view = el.dataset.view; $('#filterPopover').classList.remove('open'); render();
+    if(state.view === 'conquistas') reloadAchievements(currentGame());
+    return;
+  }
   const a = el.dataset.action, g = currentGame();
   switch(a){
-    case 'selectGame': state.selected = el.dataset.id; state.descOpen=false; state.selectedCt=0; render(); break;
+    case 'selectGame': state.selected = el.dataset.id; state.descOpen=false; state.selectedCt=0; render(); reloadAchievements(currentGame()); break;
     case 'fav': e.stopPropagation(); { const game = games.find(x=>x.id===el.dataset.id); game.fav=!game.fav; render(); } break;
     case 'filterSource': state.filter = el.dataset.value; render(); break;
     case 'filter': $('#filterPopover').classList.toggle('open'); break;
     case 'clearFilters': {
-      state.filter='todas'; state.query=''; state.onlyFav=false; state.onlyAch=false; state.onlyInstalled=true; state.sort='name';
+      state.filter='todas'; state.query=''; state.onlyFav=false; state.onlyAch=false; state.onlyInstalled=false; state.sort='name';
       $('#searchInput').value='';
-      $('#fInstalled').checked=true; $('#fAch').checked=false; $('#fFav').checked=false;
+      $('#fInstalled').checked=false; $('#fAch').checked=false; $('#fFav').checked=false;
       const nameRadio = document.querySelector('input[name="sort"][value="name"]'); if(nameRadio) nameRadio.checked=true;
       render(); break;
     }
@@ -1286,16 +1564,77 @@ document.addEventListener('click', e => {
     case 'connect': {
       const key = el.dataset.platform;
       if(state.connections[key]){
-        state.connections[key] = false; state.imports[key] = false; delete state.accounts[key];
-        savePrefs(); render(); toast('Desconectado de ' + platformInfo(key).name);
+        const done = () => {
+          state.connections[key] = false; state.imports[key] = false; delete state.accounts[key];
+          removeImported(key); savePrefs(); render(); toast('Desconectado de ' + platformInfo(key).name);
+        };
+        if((key === 'epic' || key === 'gog') && hasTauri()){
+          tauriInvoke(key === 'epic' ? 'epic_logout' : 'gog_logout').then(done).catch(e => toast('Falha ao desconectar: ' + e));
+        } else done();
       } else openConnect(key);
       break;
     }
     case 'closeConnect': $('#connectOverlay').classList.remove('open'); break;
-    case 'doConnect':
+    case 'startLogin': {
+      const key = el.dataset.platform;
+      if(!hasTauri()){ toast('Login real disponível no AppImage'); break; }
+      tauriInvoke(key === 'epic' ? 'epic_login_url' : 'gog_login_url')
+        .then(url => tauriInvoke('open_url', {url}))
+        .catch(e => toast('Falha ao abrir login: ' + e));
+      break;
+    }
+    case 'gogWebLogin':
+    case 'epicWebLogin': {
+      const key = a === 'gogWebLogin' ? 'gog' : 'epic';
+      if(!hasTauri()){ toast('Login real disponível no AppImage'); break; }
+      toast('Abrindo login do ' + platformInfo(key).name + '…');
+      tauriInvoke(key === 'gog' ? 'gog_open_login' : 'epic_open_login')
+        .then(res => {
+          state.connections[key] = true; state.accounts[key] = res.account || 'conta local'; state.imports[key] = false;
+          savePrefs(); $('#connectOverlay').classList.remove('open'); render();
+          toast(platformInfo(key).name + ' conectado: ' + state.accounts[key]);
+        })
+        .catch(e => toast('Falha no login ' + platformInfo(key).name + ': ' + e));
+      break;
+    }
+    case 'finishLogin': {
+      const key = el.dataset.platform;
+      const code = $('#connCode') ? $('#connCode').value.trim() : '';
+      if(!code){ toast('Cole o código de autorização'); break; }
+      if(!hasTauri()){ toast('Login real disponível no AppImage'); break; }
+      toast('Conectando…');
+      tauriInvoke(key === 'epic' ? 'epic_finish_login' : 'gog_finish_login', {code})
+        .then(res => {
+          state.connections[key] = true; state.accounts[key] = res.account || 'conta local'; state.imports[key] = false;
+          savePrefs(); $('#connectOverlay').classList.remove('open'); render();
+          toast(`${platformInfo(key).name}: conectado como ${state.accounts[key]}`);
+        })
+        .catch(e => toast('Falha ao conectar: ' + e));
+      break;
+    }
+    case 'doConnect': {
+      const key = el.dataset.platform;
+      const user = el.dataset.account || 'conta local';
+      state.connections[key] = true; state.imports[key] = false; state.accounts[key] = user;
+      savePrefs(); $('#connectOverlay').classList.remove('open'); render();
+      toast(`${platformInfo(key).name}: conectado como ${user}`);
+      break;
+    }
     case 'connectManual': {
       const key = el.dataset.platform;
-      const user = ($('#connUser') && $('#connUser').value.trim()) || el.dataset.account || 'conta local';
+      const apiKey = ($('#connKey') && $('#connKey').value.trim()) || '';
+      const steamId = ($('#connUser') && $('#connUser').value.trim()) || '';
+      if(key === 'steam' && hasTauri() && apiKey){
+        tauriInvoke('steam_connect', {apiKey, steamId: steamId || null})
+          .then(res => {
+            state.connections.steam = true; state.imports.steam = false; state.accounts.steam = res.account || 'Conta Steam';
+            savePrefs(); $('#connectOverlay').classList.remove('open'); render();
+            toast('Steam conectada: ' + state.accounts.steam);
+          })
+          .catch(e => toast('Falha Steam: ' + e));
+        break;
+      }
+      const user = steamId || 'conta local';
       state.connections[key] = true; state.imports[key] = false; state.accounts[key] = user;
       savePrefs(); $('#connectOverlay').classList.remove('open'); render();
       toast(`${platformInfo(key).name}: conectado como ${user}`);
@@ -1303,15 +1642,66 @@ document.addEventListener('click', e => {
     }
     case 'toggleImport': {
       const key = el.dataset.platform;
-      state.imports[key] = !state.imports[key]; savePrefs(); render();
-      toast(`${state.imports[key] ? 'Importação ativada' : 'Importação desativada'} para ${platformInfo(key).name}`);
+      if(!state.imports[key] && ['epic','gog','steam'].includes(key) && hasTauri()){
+        toast('Importando biblioteca…');
+        tauriInvoke('import_account_games', {provider:key})
+          .then(list => {
+            mergeGames(list); state.imports[key] = true; savePrefs(); render();
+            toast(`${list.length} jogos importados de ${platformInfo(key).name}`);
+          })
+          .catch(e => toast('Falha ao importar: ' + e));
+      } else {
+        state.imports[key] = !state.imports[key];
+        if(!state.imports[key]) removeImported(key);
+        savePrefs(); render();
+        toast(`${state.imports[key] ? 'Importação ativada' : 'Importação desativada'} para ${platformInfo(key).name}`);
+      }
       break;
     }
-    case 'pickAccountPath': {
-      const i = window.__TAURI_INTERNALS__;
-      if(i && typeof i.invoke === 'function'){
-        i.invoke('pick_folder').then(path => { const f = $('#connPath'); if(path && f) f.value = path; });
-      } else toast('Seletor de pasta disponível no AppImage');
+    case 'syncAccount': {
+      const key = el.dataset.platform;
+      if(!hasTauri()){ toast('Sincronização disponível no AppImage'); break; }
+      toast('Sincronizando…');
+      tauriInvoke('import_account_games', {provider:key})
+        .then(list => { mergeGames(list); state.imports[key] = true; savePrefs(); render(); toast(`${list.length} jogos sincronizados`); })
+        .catch(e => toast('Falha ao sincronizar: ' + e));
+      break;
+    }
+    case 'toggleAchEdit': {
+      state.allowAchEdit = !state.allowAchEdit; savePrefs(); render();
+      toast(state.allowAchEdit ? 'Edição de conquistas ativada' : 'Edição de conquistas desativada');
+      break;
+    }
+    case 'achStatus': state.achStatus = el.dataset.value; render(); break;
+    case 'toggleAch': {
+      const item = achievementsFor(g).find(x => String(x.id) === String(el.dataset.id));
+      if(!item) break;
+      const card = el.closest('.ach-card');
+      const dateInput = card && card.querySelector('[data-ach-date]');
+      const ts = dateInput && dateInput.value ? Math.floor(new Date(dateInput.value).getTime()/1000) : null;
+      openAchModal(item, el.dataset.unlocked === '1', ts);
+      break;
+    }
+    case 'closeAchModal': $('#achOverlay').classList.remove('open'); break;
+    case 'confirmAch': {
+      const pending = state.achPending;
+      if(!pending) break;
+      const unlocked = el.dataset.unlocked === '1';
+      const dateVal = $('#achTargetDate') ? $('#achTargetDate').value : '';
+      const ts = unlocked && dateVal ? Math.floor(new Date(dateVal).getTime()/1000) : null;
+      if(!hasTauri()){
+        applyLocalAchChange(pending.id, unlocked, ts);
+        $('#achOverlay').classList.remove('open'); render();
+        toast('(simulado) ' + (unlocked ? 'Conquista desbloqueada' : 'Conquista bloqueada'));
+        break;
+      }
+      tauriInvoke('set_achievement_unlocked', {trophySet:g.trophySet, achievementId:pending.id, unlocked, timestamp:ts})
+        .then(() => {
+          $('#achOverlay').classList.remove('open');
+          reloadAchievements(g);
+          toast(unlocked ? 'Conquista desbloqueada' : 'Conquista bloqueada');
+        })
+        .catch(e => toast('Falha ao alterar conquista: ' + e));
       break;
     }
     case 'toggleDesc': state.descOpen=!state.descOpen; render(); break;
@@ -1397,6 +1787,7 @@ $('#searchInput').addEventListener('input', e => { state.query = e.target.value;
 // Campo do FearLess: guarda o texto sem re-renderizar (evita perder foco/cursor a cada tecla)
 document.addEventListener('input', e => {
   if(e.target.id === 'fearlessQuery') state.fearlessQuery = e.target.value;
+  if(e.target.id === 'achSearch'){ state.achQuery = e.target.value; renderKeepFocus('#achSearch'); }
   if(e.target.id === 'accentColor'){ state.accent = e.target.value; savePrefs(); applyTheme(); }
   if(e.target.id === 'contrastColor'){ state.contrast = e.target.value; savePrefs(); applyTheme(); }
   if(e.target.id === 'listWidth'){
@@ -1413,6 +1804,10 @@ $('#filterPopover').addEventListener('change', e => {
 });
 document.addEventListener('change', e => {
   if(e.target.id === 'themeSelect'){ state.theme = e.target.value; applyTheme(); render(); toast('Tema: '+themes.find(([k])=>k===state.theme)[1]); }
+  if(e.target.id === 'achSort'){ state.achSort = e.target.value; render(); }
+  if(e.target.id === 'achPlatform'){ state.achPlatform = e.target.value; render(); }
+  if(e.target.id === 'achDateFrom'){ state.achDateFrom = e.target.value; render(); }
+  if(e.target.id === 'achDateTo'){ state.achDateTo = e.target.value; render(); }
   if(e.target.id === 'protonSelect'){ state.proton = e.target.value; savePrefs(); toast('Proton: '+state.proton); }
   if(e.target.id === 'ceDelay'){ state.ceDelay = Math.max(0, Math.min(120, +e.target.value||0)); savePrefs(); }
   if(e.target.id === 'languageSelect'){ toast('Idioma: '+e.target.value); }
@@ -1431,10 +1826,40 @@ document.addEventListener('change', e => {
     openModal('arte');
   }
 });
-document.addEventListener('keydown', e => { if(e.key==='Escape'){ $('#overlay').classList.remove('open'); $('#connectOverlay').classList.remove('open'); $('#filterPopover').classList.remove('open'); } });
+document.addEventListener('keydown', e => { if(e.key==='Escape'){ $('#overlay').classList.remove('open'); $('#connectOverlay').classList.remove('open'); $('#achOverlay').classList.remove('open'); $('#filterPopover').classList.remove('open'); } });
+
+async function bootIntegrations(){
+  if(!hasTauri()) return;
+  try{
+    state.sidecarVersions = await tauriInvoke('sidecar_versions');
+  }catch(e){
+    state.sidecarVersions = {error:String(e)};
+  }
+  try{
+    const saved = await tauriInvoke('get_imported_games');
+    mergeGames((saved || []).filter(g => state.imports[g.source]));
+  }catch(_){}
+  for(const p of ['epic','gog']){
+    try{
+      const status = await tauriInvoke(p === 'epic' ? 'epic_status' : 'gog_status');
+      if(status && status.connected){
+        state.connections[p] = true;
+        state.accounts[p] = status.account || 'conta local';
+      }
+    }catch(_){}
+  }
+  try{
+    const local = await tauriInvoke('scan_local_library');
+    applyLocalScan(local);
+  }catch(_){}
+  savePrefs();
+  render();
+  reloadAchievements(currentGame());
+}
 
 applyTheme();
 render();
+bootIntegrations();
 </script>
 </body>
 </html>
